@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ja" class="h-full bg-pink-50/20 text-slate-700">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KenkoLog - かわいい健康管理＆行動記録</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Noto Sans JP, Quicksand (Cute font) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Quicksand', 'Noto Sans JP', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff1f2',  // rose 50
+              100: '#ffe4e6', // rose 100
+              300: '#fda4af', // rose 300
+              400: '#fb7185', // rose 400
+              500: '#f43f5e', // rose 500
+              600: '#e11d48', // rose 600
+              700: '#be185d', // pink 700
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Cute rounded scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ffe4e6;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #fda4af;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f43f5e;
+    }
+    .tab-transition {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-full font-sans antialiased">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 text-white shadow-sm rounded-b-[2rem]">
+    <div class="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="bg-white/20 p-2.5 rounded-2xl backdrop-blur-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-pink-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-wider">KenkoLog ♡</h1>
+          <p class="text-xs text-pink-100 font-medium">わたしの健康と新しいまいにちの記録</p>
+        </div>
+      </div>
+      <div class="text-sm bg-white/20 px-4 py-2 rounded-full backdrop-blur-sm flex items-center space-x-2 border border-white/10">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-pink-200 animate-ping"></span>
+        <span id="current-date-badge" class="font-semibold text-pink-50">2026年7月5日</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
+    
+    <!-- Tab Navigation -->
+    <div class="mb-8 flex justify-center">
+      <nav class="flex bg-pink-100/50 p-1.5 rounded-2xl gap-1 sm:gap-2 border border-pink-100" aria-label="Tabs">
+        <!-- Input Tab -->
+        <button id="tab-btn-input" onclick="switchTab('input')" class="tab-transition py-2.5 px-5 text-sm font-bold rounded-xl flex items-center gap-2 bg-white text-pink-600 shadow-sm focus:outline-none">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+          </svg>
+          データ入力
+        </button>
+        <!-- Charts Tab -->
+        <button id="tab-btn-charts" onclick="switchTab('charts')" class="tab-transition py-2.5 px-5 text-sm font-bold rounded-xl flex items-center gap-2 text-pink-500/80 hover:text-pink-600 hover:bg-white/40 focus:outline-none">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
+          </svg>
+          グラフ確認
+        </button>
+        <!-- History Tab -->
+        <button id="tab-btn-history" onclick="switchTab('history')" class="tab-transition py-2.5 px-5 text-sm font-bold rounded-xl flex items-center gap-2 text-pink-500/80 hover:text-pink-600 hover:bg-white/40 focus:outline-none">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
+          </svg>
+          履歴一覧
+        </button>
+      </nav>
+    </div>
+
+    <!-- Active Tab Screens -->
+    <div>
+      
+      <!-- SCREEN: DATA INPUT -->
+      <section id="screen-input" class="space-y-6">
+        <form id="health-form" onsubmit="handleFormSubmit(event)" class="bg-white rounded-3xl shadow-sm border border-pink-100 p-6 md:p-8 space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-pink-50 pb-4 gap-4">
+            <div>
+              <h2 class="text-xl font-bold text-pink-700">きょうのきろく</h2>
+              <p class="text-sm text-pink-400">からだの状態と、新しくチャレンジしたことを記録しましょう♪</p>
+            </div>
+            
+            <!-- Date Selection -->
+            <div class="flex flex-col">
+              <label for="input-date" class="text-xs font-bold text-pink-400 uppercase tracking-wider mb-1">日付選択</label>
+              <input type="date" id="input-date" required onchange="handleDateChange()"
+                class="block w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-400 focus:ring focus:ring-pink-100 text-slate-700 font-medium py-2 px-3 border">
+            </div>
+          </div>
+
+          <!-- Form Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Column 1: Height & Weight -->
+            <div class="space-y-4 bg-pink-50/20 p-5 rounded-2xl border border-pink-50">
+              <h3 class="font-bold text-pink-600 border-b border-pink-100 pb-1.5 flex items-center gap-1.5 text-sm">
+                <span class="w-1.5 h-3 bg-pink-450 bg-pink-400 rounded-full"></span>からだの基本
+              </h3>
+              
+              <div>
+                <label for="input-height" class="block text-xs font-semibold text-pink-500 mb-1">身長 (cm)</label>
+                <div class="relative rounded-xl shadow-xs">
+                  <input type="number" step="0.1" id="input-height" placeholder="158.0" oninput="liveBmiCalc()"
+                    class="block w-full rounded-xl border-pink-100 focus:border-pink-400 focus:ring focus:ring-pink-100 py-2 px-3 border pr-12">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-pink-300 text-sm">cm</div>
+                </div>
+              </div>
+
+              <div>
+                <label for="input-weight" class="block text-xs font-semibold text-pink-500 mb-1">体重 (kg)</label>
+                <div class="relative rounded-xl shadow-xs">
+                  <input type="number" step="0.1" id="input-weight" placeholder="52.0" oninput="liveBmiCalc()" required
+                    class="block w-full rounded-xl border-pink-100 focus:border-pink-400 focus:ring focus:ring-pink-100 py-2 px-3 border pr-12">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-pink-300 text-sm">kg</div>
+                </div>
+              </div>
+
+              <!-- BMI Result Live Preview -->
+              <div class="pt-2">
+                <div class="bg-white rounded-xl border border-pink-100 p-3 flex justify-between items-center shadow-xs">
+                  <span class="text-xs text-pink-400 font-semibold">予測 BMI</span>
+                  <span id="live-bmi-val" class="font-bold text-pink-500 text-lg">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Column 2: Muscle & Fat -->
+            <div class="space-y-4 bg-pink-50/20 p-5 rounded-2xl border border-pink-50">
+              <h3 class="font-bold text-pink-600 border-b border-pink-100 pb-1.5 flex items-center gap-1.5 text-sm">
+                <span class="w-1.5 h-3 bg-rose-450 bg-rose-450 bg-rose-400 rounded-full"></span>体組成詳細
+              </h3>
+
+              <div>
+                <label for="input-muscle" class="block text-xs font-semibold text-pink-500 mb-1">筋肉量 (kg)</label>
+                <div class="relative rounded-xl shadow-xs">
+                  <input type="number" step="0.1" id="input-muscle" placeholder="38.0"
+                    class="block w-full rounded-xl border-pink-100 focus:border-pink-400 focus:ring focus:ring-pink-100 py-2 px-3 border pr-12">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-pink-300 text-sm">kg</div>
+                </div>
+              </div>
+
+              <div>
+                <label for="input-fat" class="block text-xs font-semibold text-pink-500 mb-1">脂肪量 (kg)</label>
+                <div class="relative rounded-xl shadow-xs">
+                  <input type="number" step="0.1" id="input-fat" placeholder="11.5"
+                    class="block w-full rounded-xl border-pink-100 focus:border-pink-400 focus:ring focus:ring-pink-100 py-2 px-3 border pr-12">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-pink-300 text-sm">kg</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Column 3: Activity steps -->
+            <div class="space-y-4 bg-pink-50/20 p-5 rounded-2xl border border-pink-50">
+              <h3 class="font-bold text-pink-600 border-b border-pink-100 pb-1.5 flex items-center gap-1.5 text-sm">
+                <span class="w-1.5 h-3 bg-fuchsia-400 rounded-full"></span>活動記録
+              </h3>
+
+              <div>
+                <label for="input-steps" class="block text-xs font-semibold text-pink-500 mb-1">歩数 (歩)</label>
+                <div class="relative rounded-xl shadow-xs">
+                  <input type="number" step="1" id="input-steps" placeholder="7000"
+                    class="block w-full rounded-xl border-pink-100 focus:border-pink-400 focus:ring focus:ring-pink-100 py-2 px-3 border pr-12">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-pink-300 text-sm">歩</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bottom: Action Record Textarea -->
+          <div class="space-y-2">
+            <label for="input-action" class="block text-sm font-bold text-pink-700">今日の新しい選択・行動</label>
+            <p class="text-xs text-pink-400">「いつもと違う行動」や「健康のために選択したこと」をメモしましょう（例：お菓子のかわりにイチゴを食べた、1駅分歩いた、など）。</p>
+            <textarea id="input-action" rows="4" placeholder="例: 今日はエレベーターを使わずに階段を選んだよ！夜に軽くストレッチもできた。"
+              class="block w-full rounded-xl border-pink-150 border-pink-100 shadow-xs focus:border-pink-450 focus:border-pink-400 focus:ring focus:ring-pink-100 p-3 border text-slate-700"></textarea>
+          </div>
+
+          <!-- Save Button and Feedback -->
+          <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-pink-50 gap-4">
+            <div id="save-status-msg" class="text-sm font-bold text-pink-500 hidden flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+              </svg>
+              <span>きろくを保存したよ！</span>
+            </div>
+            
+            <button type="submit" 
+              class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-pink-400 to-rose-450 bg-rose-400 hover:from-pink-500 hover:to-rose-500 active:scale-95 text-white font-bold rounded-2xl shadow-sm hover:shadow transition duration-150 ease-in-out flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+              </svg>
+              保存する
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SCREEN: CHARTS -->
+      <section id="screen-charts" class="hidden space-y-6">
+        
+        <!-- Placeholder View if No Data -->
+        <div id="charts-placeholder" class="bg-white rounded-3xl shadow-sm border border-pink-100 p-12 text-center flex flex-col items-center justify-center">
+          <div class="bg-pink-50 p-4 rounded-full text-pink-400 mb-4 animate-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-pink-600">きろくがまだありません</h3>
+          <p class="text-sm text-pink-400 mt-1 max-w-sm">「データ入力」タブからきょうの測定データを保存すると、かわいい推移グラフがここに描かれます。</p>
+          <button onclick="switchTab('input')" class="mt-6 px-5 py-2.5 bg-pink-400 hover:bg-pink-500 text-white font-bold rounded-xl text-sm transition shadow-sm">
+            最初の記録を追加する
+          </button>
+        </div>
+
+        <!-- Rendered Charts Grid -->
+        <div id="charts-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6 hidden">
+          
+          <!-- Chart Card 1 -->
+          <div class="bg-white rounded-3xl shadow-sm border border-pink-50 p-5 md:p-6 space-y-4">
+            <div>
+              <h3 class="font-bold text-pink-700 text-base">体組成推移 (kg)</h3>
+              <p class="text-xs text-pink-400 font-medium">体重・筋肉量・脂肪量の推移グラフ</p>
+            </div>
+            <div class="relative w-full h-[320px] flex items-center justify-center">
+              <canvas id="compositionChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart Card 2 -->
+          <div class="bg-white rounded-3xl shadow-sm border border-pink-50 p-5 md:p-6 space-y-4">
+            <div>
+              <h3 class="font-bold text-pink-700 text-base">活動・インデックス推移</h3>
+              <p class="text-xs text-pink-400 font-medium">歩数（ピンク棒グラフ）と BMI（ローズ折れ線）</p>
+            </div>
+            <div class="relative w-full h-[320px] flex items-center justify-center">
+              <canvas id="activityBmiChart"></canvas>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SCREEN: HISTORY LIST -->
+      <section id="screen-history" class="hidden space-y-6">
+        
+        <!-- Placeholder for Empty History -->
+        <div id="history-placeholder" class="bg-white rounded-3xl shadow-sm border border-pink-100 p-12 text-center flex flex-col items-center justify-center">
+          <div class="bg-pink-50 p-4 rounded-full text-pink-400 mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-pink-600">きろくの履歴がありません</h3>
+          <p class="text-sm text-pink-400 mt-1 max-w-sm">これまでの記録が新しい日付順にカード形式で表示されます。</p>
+          <button onclick="switchTab('input')" class="mt-6 px-5 py-2.5 bg-pink-400 hover:bg-pink-500 text-white font-bold rounded-xl text-sm transition shadow-sm">
+            記録を追加する
+          </button>
+        </div>
+
+        <!-- History Card List -->
+        <div id="history-list" class="space-y-4">
+          <!-- Dynamic cards inserted here -->
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-pink-100/30 border-t border-pink-100 py-6 mt-12">
+    <div class="max-w-6xl mx-auto px-4 text-center text-xs text-pink-400 font-medium">
+      &copy; 2026 KenkoLog. All data is saved in your browser localStorage.
+    </div>
+  </footer>
+
+  <!-- App Main Javascript Logic -->
+  <script>
+    // State management
+    let activeTab = 'input';
+    let chartInstance1 = null;
+    let chartInstance2 = null;
+
+    // Load active tab or default form state on start
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set today's date in local time YYYY-MM-DD
+      const today = new Date();
+      const offset = today.getTimezoneOffset();
+      const localToday = new Date(today.getTime() - (offset*60*1000));
+      const formattedToday = localToday.toISOString().split('T')[0];
+      
+      const dateInput = document.getElementById('input-date');
+      dateInput.value = formattedToday;
+      dateInput.max = formattedToday; 
+
+      // Update date badge text
+      const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+      document.getElementById('current-date-badge').innerText = today.toLocaleDateString('ja-JP', dateOptions);
+
+      // Load data from date input if any exists
+      handleDateChange();
+    });
+
+    // Handle switching tabs
+    function switchTab(tabName) {
+      activeTab = tabName;
+
+      // Update button classes
+      const tabs = ['input', 'charts', 'history'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const screen = document.getElementById(`screen-${t}`);
+
+        if (t === tabName) {
+          btn.className = "tab-transition py-2.5 px-5 text-sm font-bold rounded-xl flex items-center gap-2 bg-white text-pink-600 shadow-sm focus:outline-none border border-pink-100/30";
+          screen.classList.remove('hidden');
+        } else {
+          btn.className = "tab-transition py-2.5 px-5 text-sm font-bold rounded-xl flex items-center gap-2 text-pink-500/80 hover:text-pink-600 hover:bg-white/40 focus:outline-none";
+          screen.classList.add('hidden');
+        }
+      });
+
+      // Refresh screens
+      if (tabName === 'charts') {
+        renderCharts();
+      } else if (tabName === 'history') {
+        renderHistory();
+      }
+    }
+
+    // Retrieve storage items sorted chronologically
+    function getAllHealthData() {
+      const records = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        // Look for keys matching YYYY-MM-DD format
+        if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+          try {
+            const data = JSON.parse(localStorage.getItem(key));
+            records.push({ date: key, ...data });
+          } catch (e) {
+            console.error('Error parsing record for key: ' + key, e);
+          }
+        }
+      }
+      // Sort ascending by date
+      return records.sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+
+    // BMI helper calculation
+    function getBMI(heightCm, weightKg) {
+      if (!heightCm || !weightKg || heightCm <= 0 || weightKg <= 0) return null;
+      const heightM = heightCm / 100;
+      return (weightKg / (heightM * heightM)).toFixed(1);
+    }
+
+    // Live calculate BMI on input change
+    function liveBmiCalc() {
+      const height = parseFloat(document.getElementById('input-height').value);
+      const weight = parseFloat(document.getElementById('input-weight').value);
+      const bmiVal = document.getElementById('live-bmi-val');
+      
+      const bmi = getBMI(height, weight);
+      if (bmi) {
+        bmiVal.innerText = bmi;
+        if (bmi < 18.5) {
+          bmiVal.className = "font-bold text-yellow-500 text-lg";
+        } else if (bmi < 25) {
+          bmiVal.className = "font-bold text-pink-500 text-lg";
+        } else if (bmi < 30) {
+          bmiVal.className = "font-bold text-orange-450 text-lg";
+        } else {
+          bmiVal.className = "font-bold text-rose-600 text-lg";
+        }
+      } else {
+        bmiVal.innerText = '-';
+        bmiVal.className = "font-bold text-slate-350 text-lg";
+      }
+    }
+
+    // Automatically load data when user picks a date
+    function handleDateChange() {
+      const date = document.getElementById('input-date').value;
+      if (!date) return;
+
+      const recordJson = localStorage.getItem(date);
+      if (recordJson) {
+        try {
+          const rec = JSON.parse(recordJson);
+          document.getElementById('input-height').value = rec.height || '';
+          document.getElementById('input-weight').value = rec.weight || '';
+          document.getElementById('input-muscle').value = rec.muscle || '';
+          document.getElementById('input-fat').value = rec.fat || '';
+          document.getElementById('input-steps').value = rec.steps || '';
+          document.getElementById('input-action').value = rec.action || '';
+        } catch (e) {
+          console.error("Failed to parse existing data for date", e);
+        }
+      } else {
+        // Carry forward previous height automatically if empty
+        const records = getAllHealthData();
+        const latestRecord = records[records.length - 1];
+        document.getElementById('input-height').value = latestRecord ? (latestRecord.height || '') : '';
+        
+        // Clear other fields for fresh day
+        document.getElementById('input-weight').value = '';
+        document.getElementById('input-muscle').value = '';
+        document.getElementById('input-fat').value = '';
+        document.getElementById('input-steps').value = '';
+        document.getElementById('input-action').value = '';
+      }
+      liveBmiCalc();
+    }
+
+    // Form Submission & Validation
+    function handleFormSubmit(event) {
+      event.preventDefault();
+
+      const date = document.getElementById('input-date').value;
+      if (!date) {
+        alert("日付を指定してください。");
+        return;
+      }
+
+      const height = parseFloat(document.getElementById('input-height').value) || null;
+      const weight = parseFloat(document.getElementById('input-weight').value) || null;
+      const muscle = parseFloat(document.getElementById('input-muscle').value) || null;
+      const fat = parseFloat(document.getElementById('input-fat').value) || null;
+      const steps = parseInt(document.getElementById('input-steps').value, 10) || null;
+      const action = document.getElementById('input-action').value.trim();
+
+      const bmi = getBMI(height, weight);
+
+      const record = {
+        height,
+        weight,
+        muscle,
+        fat,
+        steps,
+        bmi: bmi ? parseFloat(bmi) : null,
+        action
+      };
+
+      // Check if data already exists for confirmation
+      const exists = localStorage.getItem(date) !== null;
+      if (exists) {
+        if (!confirm(`${date} のきろくはすでに存在します。上書き保存しますか？`)) {
+          return;
+        }
+      }
+
+      localStorage.setItem(date, JSON.stringify(record));
+
+      // Show temporary custom success status message
+      const statusMsg = document.getElementById('save-status-msg');
+      statusMsg.classList.remove('hidden');
+      setTimeout(() => {
+        statusMsg.classList.add('hidden');
+      }, 3000);
+    }
+
+    // Render Charts View
+    function renderCharts() {
+      const records = getAllHealthData();
+      const placeholder = document.getElementById('charts-placeholder');
+      const container = document.getElementById('charts-container');
+
+      if (records.length === 0) {
+        placeholder.classList.remove('hidden');
+        container.classList.add('hidden');
+        return;
+      }
+
+      placeholder.classList.add('hidden');
+      container.classList.remove('hidden');
+
+      const labels = records.map(r => r.date);
+      const weights = records.map(r => r.weight);
+      const muscles = records.map(r => r.muscle);
+      const fats = records.map(r => r.fat);
+      const steps = records.map(r => r.steps);
+      const bmis = records.map(r => r.bmi);
+
+      // Destroy old instances to avoid overlap/memory leak
+      if (chartInstance1) chartInstance1.destroy();
+      if (chartInstance2) chartInstance2.destroy();
+
+      // CHART 1: Body Composition (Pink-themed Line charts)
+      const ctx1 = document.getElementById('compositionChart').getContext('2d');
+      chartInstance1 = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: '体重 (kg)',
+              data: weights,
+              borderColor: '#f43f5e', // rose 500
+              backgroundColor: '#f43f5e15',
+              borderWidth: 3,
+              tension: 0.3,
+              spanGaps: true,
+              pointBackgroundColor: '#f43f5e'
+            },
+            {
+              label: '筋肉量 (kg)',
+              data: muscles,
+              borderColor: '#ec4899', // pink 500
+              backgroundColor: '#ec489915',
+              borderWidth: 2.5,
+              tension: 0.3,
+              spanGaps: true,
+              pointBackgroundColor: '#ec4899'
+            },
+            {
+              label: '脂肪量 (kg)',
+              data: fats,
+              borderColor: '#d946ef', // fuchsia 500
+              backgroundColor: '#d946ef15',
+              borderWidth: 2.5,
+              tension: 0.3,
+              spanGaps: true,
+              pointBackgroundColor: '#d946ef'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                boxWidth: 12,
+                font: { family: 'Quicksand, Noto Sans JP', size: 11, weight: 'bold' }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 } }
+            },
+            y: {
+              ticks: { font: { size: 10 } },
+              grid: { color: '#fff1f2' }
+            }
+          }
+        }
+      });
+
+      // CHART 2: Activity & Index (Steps bar chart, BMI line chart with dual axis)
+      const ctx2 = document.getElementById('activityBmiChart').getContext('2d');
+      chartInstance2 = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: '歩数 (歩)',
+              data: steps,
+              backgroundColor: '#f472b690', // pink 400 with opacity
+              borderColor: '#ec4899',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              yAxisID: 'ySteps'
+            },
+            {
+              type: 'line',
+              label: 'BMI',
+              data: bmis,
+              borderColor: '#be185d', // pink 700
+              borderWidth: 3,
+              tension: 0.25,
+              spanGaps: true,
+              pointBackgroundColor: '#be185d',
+              yAxisID: 'yBmi'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                boxWidth: 12,
+                font: { family: 'Quicksand, Noto Sans JP', size: 11, weight: 'bold' }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 } }
+            },
+            ySteps: {
+              type: 'linear',
+              position: 'left',
+              title: {
+                display: true,
+                text: '歩数',
+                font: { size: 10, weight: 'bold', family: 'Noto Sans JP' }
+              },
+              ticks: { font: { size: 10 } },
+              grid: { color: '#fff1f2' }
+            },
+            yBmi: {
+              type: 'linear',
+              position: 'right',
+              title: {
+                display: true,
+                text: 'BMI',
+                font: { size: 10, weight: 'bold', family: 'Noto Sans JP' }
+              },
+              ticks: { font: { size: 10 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Render History List
+    function renderHistory() {
+      const records = getAllHealthData().reverse();
+      const placeholder = document.getElementById('history-placeholder');
+      const listContainer = document.getElementById('history-list');
+
+      if (records.length === 0) {
+        placeholder.classList.remove('hidden');
+        listContainer.classList.add('hidden');
+        return;
+      }
+
+      placeholder.classList.add('hidden');
+      listContainer.classList.remove('hidden');
+      listContainer.innerHTML = '';
+
+      records.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-2xl shadow-xs border border-pink-50 p-5 md:p-6 transition duration-150 hover:shadow-md flex flex-col md:flex-row justify-between items-start gap-4";
+        
+        // Build cute pastel badges for health indices
+        const healthBadges = [];
+        if (rec.weight) healthBadges.push(`<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-100">体重: ${rec.weight} kg</span>`);
+        if (rec.bmi) healthBadges.push(`<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-pink-50 text-pink-600 border border-pink-100">BMI: ${rec.bmi}</span>`);
+        if (rec.muscle) healthBadges.push(`<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-fuchsia-50 text-fuchsia-600 border border-fuchsia-100">筋肉: ${rec.muscle} kg</span>`);
+        if (rec.fat) healthBadges.push(`<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-600 border border-purple-100">脂肪: ${rec.fat} kg</span>`);
+        if (rec.steps) healthBadges.push(`<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-pink-100/50 text-pink-700 border border-pink-200">歩数: ${rec.steps.toLocaleString()} 歩</span>`);
+
+        const badgeHtml = healthBadges.length > 0 
+          ? `<div class="flex flex-wrap gap-2 mt-2">${healthBadges.join('')}</div>`
+          : `<p class="text-xs text-slate-400 mt-2">身体測定データなし</p>`;
+
+        const d = new Date(rec.date);
+        const dayOfWeek = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+        const formattedJapaneseDate = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 (${dayOfWeek})`;
+
+        card.innerHTML = `
+          <div class="flex-grow space-y-3 w-full">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-pink-600 bg-pink-50/50 px-3 py-1 rounded-lg border border-pink-100">${formattedJapaneseDate}</span>
+            </div>
+            
+            ${badgeHtml}
+
+            <!-- Daily Action Content -->
+            <div class="bg-rose-50/30 rounded-xl p-3.5 border border-rose-50/50 mt-2">
+              <h4 class="text-xs font-bold text-pink-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-pink-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+                新しい選択・行動
+              </h4>
+              <p class="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">${rec.action ? escapeHtml(rec.action) : '<span class="text-slate-400 italic">記録なし</span>'}</p>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="self-end md:self-start flex gap-2">
+            <button onclick="editRecord('${rec.date}')" class="px-3 py-1.5 text-xs font-bold text-pink-600 hover:text-pink-700 bg-pink-50 hover:bg-pink-100 rounded-lg border border-pink-100 transition flex items-center gap-1">
+              編集
+            </button>
+            <button onclick="deleteRecord('${rec.date}')" class="px-3 py-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-100 transition flex items-center gap-1">
+              削除
+            </button>
+          </div>
+        `;
+        listContainer.appendChild(card);
+      });
+    }
+
+    // Edit record handler
+    function editRecord(date) {
+      document.getElementById('input-date').value = date;
+      handleDateChange();
+      switchTab('input');
+    }
+
+    // Delete record handler
+    function deleteRecord(date) {
+      if (confirm(`${date} のきろくを削除しますか？`)) {
+        localStorage.removeItem(date);
+        renderHistory();
+      }
+    }
+
+    // Simple HTML escaping helper
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
